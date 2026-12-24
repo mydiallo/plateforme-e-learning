@@ -1,0 +1,25 @@
+{
+  "name": "CertifPrep Salesforce",
+  "short_name": "CertifPrep SF",
+  "description": "Simulateur d'examens Salesforce multi-certifications (style OnVUE / Focus on Force)",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F8FAFC",
+  "theme_color": "#032D60",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

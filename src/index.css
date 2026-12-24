@@ -31,6 +31,8 @@ body {
   background-color: var(--sf-bg);
   color: var(--sf-text);
   margin: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior-y: none;
 }
 
 .font-mono-tabular {
