@@ -58,10 +58,12 @@ export function ExamSimulatorPage() {
   // Auto-submit when countdown reaches 0
   useEffect(() => {
     if (sessionMatches && activeSession && activeSession.remainingSeconds === 0) {
-      const attempt = submitActiveSession();
-      if (attempt) {
-        navigate(`/results/${attempt.id}`, { replace: true });
-      }
+      void (async () => {
+        const attempt = await submitActiveSession();
+        if (attempt) {
+          navigate(`/results/${attempt.id}`, { replace: true });
+        }
+      })();
     }
   }, [sessionMatches, activeSession?.remainingSeconds, submitActiveSession, navigate]);
 
@@ -268,9 +270,9 @@ export function ExamSimulatorPage() {
     }
   };
 
-  const handleConfirmSubmit = () => {
+  const handleConfirmSubmit = async () => {
     setSubmitModalOpen(false);
-    const attempt = submitActiveSession();
+    const attempt = await submitActiveSession();
     if (attempt) {
       navigate(`/results/${attempt.id}`, { replace: true });
     }

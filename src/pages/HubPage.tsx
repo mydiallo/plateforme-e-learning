@@ -111,7 +111,7 @@ export function HubPage() {
             attempts={attempts}
             onDeleteCustom={(id) => {
               if (window.confirm('Supprimer cette certification importée ?')) {
-                removeCustomExam(id);
+                void removeCustomExam(id);
               }
             }}
           />
@@ -121,7 +121,9 @@ export function HubPage() {
       <ImportExamModal
         isOpen={importOpen}
         onClose={() => setImportOpen(false)}
-        onImport={(exam) => addCustomExam(exam)}
+        onImport={(exam) => {
+          void addCustomExam(exam);
+        }}
       />
 
       <BackupModal isOpen={backupOpen} onClose={() => setBackupOpen(false)} />

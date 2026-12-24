@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "calm-booking-r4flp",
+    "production": "calm-booking-r4flp"
+  }
+}

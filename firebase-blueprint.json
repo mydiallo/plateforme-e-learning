@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "ExamAttempt": {
+      "title": "ExamAttempt",
+      "description": "Completed certification exam attempt owned by a signed-in user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique attempt identifier", "maxLength": 120 },
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of owner", "maxLength": 128 },
+        "examId": { "type": "string", "description": "Certification ID", "maxLength": 120 },
+        "examTitle": { "type": "string", "description": "Certification title", "maxLength": 200 },
+        "examShortCode": { "type": "string", "description": "Short exam code", "maxLength": 40 },
+        "mode": { "type": "string", "description": "Session mode: mock | practice | targeted", "pattern": "^(mock|practice|targeted)$" },
+        "language": { "type": "string", "description": "Session language: en | fr | bilingual", "pattern": "^(en|fr|bilingual)$" },
+        "startedAt": { "type": "string", "description": "ISO start timestamp", "maxLength": 64 },
+        "completedAt": { "type": "string", "description": "ISO completion timestamp", "maxLength": 64 },
+        "durationUsedSeconds": { "type": "number", "description": "Seconds spent" },
+        "durationAllowedSeconds": { "type": "number", "description": "Allowed seconds" },
+        "passingScorePercent": { "type": "number", "description": "Passing threshold percent" },
+        "scoredTotal": { "type": "number", "description": "Total scored questions" },
+        "scoredCorrect": { "type": "number", "description": "Correct scored questions" },
+        "unscoredTotal": { "type": "number", "description": "Unscored pilot questions count" },
+        "scorePercent": { "type": "number", "description": "Computed score percent" },
+        "passed": { "type": "boolean", "description": "Whether threshold was met" },
+        "falseSuccessCount": { "type": "number", "description": "Low-confidence correct answers" },
+        "unansweredCount": { "type": "number", "description": "Unanswered scored questions" },
+        "flaggedCount": { "type": "number", "description": "Flagged questions count" },
+        "domainResults": { "type": "array", "description": "Per-domain breakdown list (max 30)" },
+        "questionSnapshots": { "type": "array", "description": "Per-question result snapshots (max 300)" },
+        "priorityResources": { "type": "array", "description": "Top priority official resources (max 10)" }
+      },
+      "required": [
+        "id", "ownerId", "examId", "examTitle", "examShortCode", "mode", "language",
+        "startedAt", "completedAt", "durationUsedSeconds", "durationAllowedSeconds",
+        "passingScorePercent", "scoredTotal", "scoredCorrect", "unscoredTotal",
+        "scorePercent", "passed", "falseSuccessCount", "unansweredCount", "flaggedCount",
+        "domainResults", "questionSnapshots", "priorityResources"
+      ]
+    },
+    "MistakeRecord": {
+      "title": "MistakeRecord",
+      "description": "Smart mistake-box tracking record requiring 2 consecutive confident correct answers.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of owner", "maxLength": 128 },
+        "examId": { "type": "string", "description": "Certification ID", "maxLength": 120 },
+        "questionId": { "type": "string", "description": "Question ID", "maxLength": 120 },
+        "wrongCount": { "type": "number", "description": "Incorrect count" },
+        "falseSuccessCount": { "type": "number", "description": "Low-confidence correct count" },
+        "consecutiveCorrect": { "type": "number", "description": "Current confident correct streak" },
+        "mastered": { "type": "boolean", "description": "True when consecutiveCorrect >= 2" },
+        "lastAttemptAt": { "type": "string", "description": "ISO timestamp of last attempt", "maxLength": 64 },
+        "lastOutcome": { "type": "string", "description": "Last outcome status", "pattern": "^(correct_sure|false_success|incorrect|unanswered)$" }
+      },
+      "required": [
+        "ownerId", "examId", "questionId", "wrongCount", "falseSuccessCount",
+        "consecutiveCorrect", "mastered", "lastAttemptAt", "lastOutcome"
+      ]
+    },
+    "CustomExam": {
+      "title": "CustomExam",
+      "description": "User-imported custom certification definition (JSON / CSV).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "description": "Firebase Auth UID of owner", "maxLength": 128 },
+        "id": { "type": "string", "description": "Exam slug ID", "maxLength": 120 },
+        "title": { "type": "string", "description": "Exam title", "maxLength": 200 },
+        "shortCode": { "type": "string", "description": "Short exam code", "maxLength": 40 },
+        "release": { "type": "string", "description": "Release tag", "maxLength": 80 },
+        "audience": { "type": "string", "description": "Target audience", "maxLength": 300 },
+        "descriptionFr": { "type": "string", "description": "French description", "maxLength": 1000 },
+        "badgeColor": { "type": "string", "description": "Hex badge color", "maxLength": 30 },
+        "durationMinutes": { "type": "number", "description": "Duration in minutes" },
+        "passingScorePercent": { "type": "number", "description": "Passing threshold percent" },
+        "scoredQuestionCount": { "type": "number", "description": "Scored question count" },
+        "unscoredQuestionCount": { "type": "number", "description": "Unscored pilot count" },
+        "defaultOptionCount": { "type": "number", "description": "Options per question" },
+        "officialGuideUrl": { "type": "string", "description": "Official guide URL", "maxLength": 2048 },
+        "officialTrailUrl": { "type": "string", "description": "Official trail URL", "maxLength": 2048 },
+        "notebookUrl": { "type": "string", "description": "Optional NotebookLM URL", "maxLength": 2048 },
+        "globalResources": { "type": "array", "description": "Global study resources (max 50)" },
+        "domains": { "type": "array", "description": "Domain definitions (max 30)" },
+        "questions": { "type": "array", "description": "Question definitions (max 300)" },
+        "isCustom": { "type": "boolean", "description": "Always true for user-imported exams" }
+      },
+      "required": [
+        "ownerId", "id", "title", "shortCode", "release", "audience", "descriptionFr",
+        "badgeColor", "durationMinutes", "passingScorePercent", "scoredQuestionCount",
+        "unscoredQuestionCount", "defaultOptionCount", "officialGuideUrl", "officialTrailUrl",
+        "globalResources", "domains", "questions", "isCustom"
+      ]
+    }
+  },
+  "firestore": {
+    "/attempts/{attemptId}": {
+      "schema": "ExamAttempt",
+      "description": "User-owned exam attempts and score reports"
+    },
+    "/mistakes/{mistakeId}": {
+      "schema": "MistakeRecord",
+      "description": "User-owned smart mistake-box mastery records"
+    },
+    "/customExams/{examDocId}": {
+      "schema": "CustomExam",
+      "description": "User-owned imported custom certifications"
+    }
+  }
+}

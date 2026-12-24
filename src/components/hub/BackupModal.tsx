@@ -25,21 +25,27 @@ export function BackupModal({ isOpen, onClose }: BackupModalProps) {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result || ''));
-        const res = validateBackupPayload(parsed);
-        if (!res.valid || !res.payload) {
-          setStatus({ type: 'err', message: res.error || 'Sauvegarde invalide.' });
-          return;
+      void (async () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ''));
+          const res = validateBackupPayload(parsed);
+          if (!res.valid || !res.payload) {
+            setStatus({ type: 'err', message: res.error || 'Sauvegarde invalide.' });
+            return;
+          }
+          const ok = await importBackupPayload(res.payload);
+          if (!ok) {
+            setStatus({ type: 'err', message: 'Connexion Google requise pour importer une sauvegarde.' });
+            return;
+          }
+          setStatus({
+            type: 'ok',
+            message: `Restauration réussie : ${res.payload.attempts.length} tentative(s), ${Object.keys(res.payload.mistakes).length} entrée(s) boîte à erreurs et ${res.payload.customExams.length} certif(s) importée(s).`,
+          });
+        } catch (err) {
+          setStatus({ type: 'err', message: `JSON illisible : ${(err as Error).message}` });
         }
-        importBackupPayload(res.payload);
-        setStatus({
-          type: 'ok',
-          message: `Restauration réussie : ${res.payload.attempts.length} tentative(s), ${Object.keys(res.payload.mistakes).length} entrée(s) boîte à erreurs et ${res.payload.customExams.length} certif(s) importée(s).`,
-        });
-      } catch (err) {
-        setStatus({ type: 'err', message: `JSON illisible : ${(err as Error).message}` });
-      }
+      })();
     };
     reader.readAsText(file, 'utf-8');
   };
@@ -53,7 +59,7 @@ export function BackupModal({ isOpen, onClose }: BackupModalProps) {
       <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#E2E8F0] dark:border-[#26354D] bg-white dark:bg-[#111B2E] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#E2E8F0] dark:border-[#26354D] px-6 py-4">
           <h2 className="text-lg font-bold text-[#032D60] dark:text-white">
-            Sauvegarde & Progression locale
+            Sauvegarde & Synchronisation
           </h2>
           <button
             type="button"
@@ -127,13 +133,13 @@ export function BackupModal({ isOpen, onClose }: BackupModalProps) {
 
           <div className="pt-3 border-t border-[#E2E8F0] dark:border-[#26354D] flex items-center justify-between">
             <span className="text-[11px] text-[#64748B] dark:text-[#94A3B8]">
-              Stocké uniquement dans votre navigateur (localStorage).
+              Synchronisé automatiquement avec votre compte Google.
             </span>
             <button
               type="button"
               onClick={() => {
                 if (window.confirm('Réinitialiser tout l’historique et la boîte à erreurs ?')) {
-                  clearAllProgress();
+                  void clearAllProgress();
                   setStatus({ type: 'ok', message: 'Historique réinitialisé.' });
                 }
               }}

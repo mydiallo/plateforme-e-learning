@@ -1,0 +1,184 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   Collection /attempts/{attemptId} -> ExamAttempt owned by ownerId (Firebase Auth UID).
+//     Required fields: id, ownerId, examId, examTitle, examShortCode, mode, language,
+//       startedAt, completedAt, durationUsedSeconds, durationAllowedSeconds,
+//       passingScorePercent, scoredTotal, scoredCorrect, unscoredTotal, scorePercent,
+//       passed, falseSuccessCount, unansweredCount, flaggedCount,
+//       domainResults (list <= 30), questionSnapshots (list <= 300), priorityResources (list <= 10).
+//   Collection /mistakes/{mistakeId} -> MistakeRecord owned by ownerId.
+//     Required fields: ownerId, examId, questionId, wrongCount, falseSuccessCount,
+//       consecutiveCorrect, mastered, lastAttemptAt, lastOutcome.
+//   Collection /customExams/{examDocId} -> CustomExam owned by ownerId.
+//     Required fields: ownerId, id, title, shortCode, release, audience, descriptionFr,
+//       badgeColor, durationMinutes, passingScorePercent, scoredQuestionCount,
+//       unscoredQuestionCount, defaultOptionCount, officialGuideUrl, officialTrailUrl,
+//       globalResources (list <= 50), domains (list <= 30), questions (list <= 300), isCustom.
+//     Optional fields: notebookUrl (string <= 2048).
+//
+// Access Matrix:
+//   /attempts/{attemptId}      -> get/list: owner only (resource.data.ownerId == request.auth.uid);
+//                                 create: signed-in owner (request.resource.data.ownerId == request.auth.uid);
+//                                 update: owner only with immutable ownerId & id; delete: owner only.
+//   /mistakes/{mistakeId}      -> get/list: owner only; create: signed-in owner;
+//                                 update: owner only with immutable ownerId, examId, questionId; delete: owner only.
+//   /customExams/{examDocId}   -> get/list: owner only; create: signed-in owner;
+//                                 update: owner only with immutable ownerId & id; delete: owner only.
+//   All other paths denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwnerDoc(data) {
+      return isAuthenticated() && data.ownerId == request.auth.uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalUrl(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 2048 && (data[key].size() == 0 || data[key].matches("^https://.*") || data[key].matches("^http://.*")));
+    }
+
+    function isValidUrlField(val) {
+      return val is string && val.size() <= 2048 && (val.size() == 0 || val.matches("^https://.*") || val.matches("^http://.*"));
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidAttempt(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'examId', 'examTitle', 'examShortCode', 'mode', 'language',
+        'startedAt', 'completedAt', 'durationUsedSeconds', 'durationAllowedSeconds',
+        'passingScorePercent', 'scoredTotal', 'scoredCorrect', 'unscoredTotal',
+        'scorePercent', 'passed', 'falseSuccessCount', 'unansweredCount', 'flaggedCount',
+        'domainResults', 'questionSnapshots', 'priorityResources'
+      ])
+      && data.keys().hasOnly([
+        'id', 'ownerId', 'examId', 'examTitle', 'examShortCode', 'mode', 'language',
+        'startedAt', 'completedAt', 'durationUsedSeconds', 'durationAllowedSeconds',
+        'passingScorePercent', 'scoredTotal', 'scoredCorrect', 'unscoredTotal',
+        'scorePercent', 'passed', 'falseSuccessCount', 'unansweredCount', 'flaggedCount',
+        'domainResults', 'questionSnapshots', 'priorityResources'
+      ])
+      && isValidString(data.id, 1, 120)
+      && isValidString(data.ownerId, 1, 128)
+      && isValidString(data.examId, 1, 120)
+      && isValidString(data.examTitle, 1, 200)
+      && isValidString(data.examShortCode, 1, 40)
+      && data.mode in ['mock', 'practice', 'targeted']
+      && data.language in ['en', 'fr', 'bilingual']
+      && isValidString(data.startedAt, 1, 64)
+      && isValidString(data.completedAt, 1, 64)
+      && data.durationUsedSeconds is number && data.durationUsedSeconds >= 0 && data.durationUsedSeconds <= 86400
+      && data.durationAllowedSeconds is number && data.durationAllowedSeconds >= 0 && data.durationAllowedSeconds <= 86400
+      && data.passingScorePercent is number && data.passingScorePercent >= 0 && data.passingScorePercent <= 100
+      && data.scoredTotal is number && data.scoredTotal >= 0 && data.scoredTotal <= 500
+      && data.scoredCorrect is number && data.scoredCorrect >= 0 && data.scoredCorrect <= 500
+      && data.unscoredTotal is number && data.unscoredTotal >= 0 && data.unscoredTotal <= 100
+      && data.scorePercent is number && data.scorePercent >= 0 && data.scorePercent <= 100
+      && data.passed is bool
+      && data.falseSuccessCount is number && data.falseSuccessCount >= 0 && data.falseSuccessCount <= 500
+      && data.unansweredCount is number && data.unansweredCount >= 0 && data.unansweredCount <= 500
+      && data.flaggedCount is number && data.flaggedCount >= 0 && data.flaggedCount <= 500
+      && data.domainResults is list && data.domainResults.size() <= 30
+      && data.questionSnapshots is list && data.questionSnapshots.size() <= 300
+      && data.priorityResources is list && data.priorityResources.size() <= 10;
+    }
+
+    function isValidMistake(data) {
+      return data.keys().hasAll([
+        'ownerId', 'examId', 'questionId', 'wrongCount', 'falseSuccessCount',
+        'consecutiveCorrect', 'mastered', 'lastAttemptAt', 'lastOutcome'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'examId', 'questionId', 'wrongCount', 'falseSuccessCount',
+        'consecutiveCorrect', 'mastered', 'lastAttemptAt', 'lastOutcome'
+      ])
+      && isValidString(data.ownerId, 1, 128)
+      && isValidString(data.examId, 1, 120)
+      && isValidString(data.questionId, 1, 120)
+      && data.wrongCount is number && data.wrongCount >= 0 && data.wrongCount <= 10000
+      && data.falseSuccessCount is number && data.falseSuccessCount >= 0 && data.falseSuccessCount <= 10000
+      && data.consecutiveCorrect is number && data.consecutiveCorrect >= 0 && data.consecutiveCorrect <= 10000
+      && data.mastered is bool
+      && isValidString(data.lastAttemptAt, 1, 64)
+      && data.lastOutcome in ['correct_sure', 'false_success', 'incorrect', 'unanswered'];
+    }
+
+    function isValidCustomExam(data) {
+      return data.keys().hasAll([
+        'ownerId', 'id', 'title', 'shortCode', 'release', 'audience', 'descriptionFr',
+        'badgeColor', 'durationMinutes', 'passingScorePercent', 'scoredQuestionCount',
+        'unscoredQuestionCount', 'defaultOptionCount', 'officialGuideUrl', 'officialTrailUrl',
+        'globalResources', 'domains', 'questions', 'isCustom'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'id', 'title', 'shortCode', 'release', 'audience', 'descriptionFr',
+        'badgeColor', 'durationMinutes', 'passingScorePercent', 'scoredQuestionCount',
+        'unscoredQuestionCount', 'defaultOptionCount', 'officialGuideUrl', 'officialTrailUrl',
+        'notebookUrl', 'globalResources', 'domains', 'questions', 'isCustom'
+      ])
+      && isValidString(data.ownerId, 1, 128)
+      && isValidString(data.id, 1, 120)
+      && isValidString(data.title, 1, 200)
+      && isValidString(data.shortCode, 1, 40)
+      && isValidString(data.release, 1, 80)
+      && isValidString(data.audience, 1, 300)
+      && isValidString(data.descriptionFr, 0, 1000)
+      && isValidString(data.badgeColor, 1, 30)
+      && data.durationMinutes is number && data.durationMinutes >= 1 && data.durationMinutes <= 600
+      && data.passingScorePercent is number && data.passingScorePercent >= 1 && data.passingScorePercent <= 100
+      && data.scoredQuestionCount is number && data.scoredQuestionCount >= 1 && data.scoredQuestionCount <= 500
+      && data.unscoredQuestionCount is number && data.unscoredQuestionCount >= 0 && data.unscoredQuestionCount <= 100
+      && data.defaultOptionCount is number && data.defaultOptionCount >= 2 && data.defaultOptionCount <= 10
+      && isValidUrlField(data.officialGuideUrl)
+      && isValidUrlField(data.officialTrailUrl)
+      && isValidOptionalUrl(data, 'notebookUrl')
+      && data.globalResources is list && data.globalResources.size() <= 50
+      && data.domains is list && data.domains.size() <= 30
+      && data.questions is list && data.questions.size() <= 300
+      && data.isCustom == true;
+    }
+
+    match /attempts/{attemptId} {
+      allow get, list: if isOwnerDoc(resource.data);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidAttempt(request.resource.data);
+      allow update: if isOwnerDoc(resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'id'])
+        && isValidAttempt(request.resource.data);
+      allow delete: if isOwnerDoc(resource.data);
+    }
+
+    match /mistakes/{mistakeId} {
+      allow get, list: if isOwnerDoc(resource.data);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidMistake(request.resource.data);
+      allow update: if isOwnerDoc(resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'examId', 'questionId'])
+        && isValidMistake(request.resource.data);
+      allow delete: if isOwnerDoc(resource.data);
+    }
+
+    match /customExams/{examDocId} {
+      allow get, list: if isOwnerDoc(resource.data);
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidCustomExam(request.resource.data);
+      allow update: if isOwnerDoc(resource.data)
+        && areImmutableFieldsUnchanged(['ownerId', 'id'])
+        && isValidCustomExam(request.resource.data);
+      allow delete: if isOwnerDoc(resource.data);
+    }
+  }
+}
